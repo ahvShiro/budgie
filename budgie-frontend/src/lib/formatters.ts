@@ -36,6 +36,16 @@ export function formatMonth(date: Date) {
   return monthFormatter.format(date);
 }
 
+const monthYearFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+});
+
+export function formatMonthYear(date: Date) {
+  const label = monthYearFormatter.format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 // Inicial pro AvatarFallback, '?' se o nome vier vazio
 export function getInitial(name: string) {
   return name.trim().charAt(0).toUpperCase() || '?';

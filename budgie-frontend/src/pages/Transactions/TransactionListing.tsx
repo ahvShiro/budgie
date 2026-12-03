@@ -28,6 +28,7 @@ import { DeleteWalletDialog } from '@/components/wallet/DeleteWalletDialog.tsx';
 import { LeaveWalletDialog } from '@/components/wallet/LeaveWalletDialog.tsx';
 import { DeleteTransactionDialog } from '@/components/transaction/DeleteTransactionDialog.tsx';
 import { ShareWalletDialog } from '@/components/wallet/ShareWalletDialog.tsx';
+import { ExportReportDialog } from '@/components/wallet/ExportReportDialog.tsx';
 import { useCurrentUser } from '@/hooks/useCurrentUser.ts';
 import { MemberAvatars } from '@/components/MemberAvatars.tsx';
 import { WalletBalanceSummary } from '@/components/wallet/WalletBalanceSummary.tsx';
@@ -35,6 +36,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -116,6 +118,7 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
   const [isWalletShareOpen, setIsWalletShareOpen] = useState(false);
   const [isWalletDeleteOpen, setIsWalletDeleteOpen] = useState(false);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
 
   const user = useCurrentUser();
   const isOwner = !!user && walletInfo?.ownerId === user.id;
@@ -260,6 +263,17 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
           </div>
 
           <div className="flex flex-wrap items-start gap-2">
+            {walletInfo && (
+              <Button
+                variant="outline"
+                aria-label="Exportar relatório"
+                onClick={() => setIsExportOpen(true)}
+              >
+                <Download />{' '}
+                <span className="hidden lg:inline">Exportar</span>
+              </Button>
+            )}
+
             {isOwner && (
               <>
                 <Button
@@ -560,6 +574,15 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
           userId={user.id}
           onOpenChange={setIsLeaveOpen}
           onLeft={() => navigate('/app/dashboard', { replace: true })}
+        />
+      )}
+
+      {walletInfo && (
+        <ExportReportDialog
+          open={isExportOpen}
+          onOpenChange={setIsExportOpen}
+          walletId={walletId}
+          walletName={walletInfo.name}
         />
       )}
 

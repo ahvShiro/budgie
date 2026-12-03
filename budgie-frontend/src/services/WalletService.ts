@@ -34,6 +34,14 @@ class WalletService {
     return response.data;
   }
 
+  async getMonthlyReport(id: number, month: string) {
+    const response = await api.get<Blob>(`${this.endpoint}/${id}/report`, {
+      params: { month },
+      responseType: 'blob',
+    });
+    return response.data;
+  }
+
   async updateWallet(id: number, data: WalletUpdateDTO) {
     const response = await api.put<ApiWalletResponseDTO>(
       `${this.endpoint}/${id}`,
