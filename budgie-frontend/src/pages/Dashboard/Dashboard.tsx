@@ -15,6 +15,7 @@ import type {
   ApiWalletListingDTO,
 } from '@/services/types';
 import { useCurrentUser } from '@/hooks/useCurrentUser.ts';
+import { useWalletEvents } from '@/hooks/useWalletEvents.ts';
 import { useCallback, useEffect, useState } from 'react';
 import { toastApiError } from '@/lib/apiErrors.ts';
 import { Button } from '@/components/ui/button.tsx';
@@ -164,6 +165,8 @@ export const Dashboard = () => {
 
     loadOnMount();
   }, [loadDashboard]);
+
+  useWalletEvents(loadDashboard);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-6">

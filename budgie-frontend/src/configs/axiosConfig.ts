@@ -1,10 +1,11 @@
+import { API_BASE_URL } from '@/configs/env.ts';
 import { session } from '@/services/session';
 import axios from 'axios';
 
 export const SESSION_EXPIRED_EVENT = 'session-expired';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_APP_API_BASE_URL || 'http://localhost:8080',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

@@ -30,6 +30,7 @@ import { DeleteTransactionDialog } from '@/components/transaction/DeleteTransact
 import { ShareWalletDialog } from '@/components/wallet/ShareWalletDialog.tsx';
 import { ExportReportDialog } from '@/components/wallet/ExportReportDialog.tsx';
 import { useCurrentUser } from '@/hooks/useCurrentUser.ts';
+import { useWalletEvents } from '@/hooks/useWalletEvents.ts';
 import { MemberAvatars } from '@/components/MemberAvatars.tsx';
 import { WalletBalanceSummary } from '@/components/wallet/WalletBalanceSummary.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -152,8 +153,8 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
   );
 
   const loadTransactions = useCallback(
-    async (page: number) => {
-      setIsLoading(true);
+    async (page: number, showLoading = true) => {
+      if (showLoading) setIsLoading(true);
       try {
         setTransactions(
           await TransactionService.getTransactions(walletId, {
@@ -238,6 +239,13 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
       handleLoadError(err);
     }
   };
+
+  useWalletEvents((changedWalletId) => {
+    if (changedWalletId !== walletId) return;
+
+    loadTransactions(pageNumber, false);
+    reloadWallet();
+  });
 
   const rows = transactions?.content ?? [];
 
