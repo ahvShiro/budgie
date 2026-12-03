@@ -76,6 +76,12 @@ export interface ApiErrorMessage {
 
 export type TransactionType = 'INCOME' | 'EXPENSE';
 
+export interface ApiWalletEventDTO {
+  walletId: number;
+  walletName: string;
+  actorId: number;
+}
+
 export interface ApiTransactionResponseDTO {
   id: number;
   walletId: number;

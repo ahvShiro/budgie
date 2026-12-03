@@ -240,12 +240,12 @@ const WalletTransactions = ({ walletId }: WalletTransactionsProps) => {
     }
   };
 
-  useWalletEvents((changedWalletId) => {
-    if (changedWalletId !== walletId) return;
+  useWalletEvents((event) => {
+    if (event.walletId !== walletId) return;
 
     loadTransactions(pageNumber, false);
     reloadWallet();
-  });
+  }, walletId);
 
   const rows = transactions?.content ?? [];
 

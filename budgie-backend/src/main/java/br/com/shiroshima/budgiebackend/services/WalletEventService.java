@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -29,7 +30,7 @@ public class WalletEventService {
 
     private boolean send(SseEmitter emitter, String eventName, Object data) {
         try {
-            emitter.send(SseEmitter.event().name(eventName).data(data));
+            emitter.send(SseEmitter.event().name(eventName).data(data, MediaType.APPLICATION_JSON));
             return true;
         } catch (IOException | IllegalStateException e) {
             return false;
@@ -54,13 +55,13 @@ public class WalletEventService {
         return register(userService.fetchAuthenticatedUser().getId());
     }
 
-    public void notifyUsers(List<Long> userIds, Long walletId) {
+    public void notifyUsers(List<Long> userIds, String eventName, Object data) {
         for (Long userId : userIds) {
             List<SseEmitter> userEmitters = connections.get(userId);
             if (userEmitters == null) continue;
 
             for (SseEmitter emitter : userEmitters) {
-                if (!send(emitter, "transaction", walletId)) {
+                if (!send(emitter, eventName, data)) {
                     userEmitters.remove(emitter);
                 }
             }
@@ -73,7 +74,7 @@ public class WalletEventService {
             .map(member -> member.getUser().getId())
             .toList();
 
-        notifyUsers(memberIds, event.walletId());
+        notifyUsers(memberIds, "transaction", event);
     }
 
 }

@@ -90,6 +90,14 @@ public class TransactionService {
         throw new AccessDeniedException("Você não pode alterar esta transação");
     }
 
+    private void publishChange(Wallet wallet) {
+        eventPublisher.publishEvent(new TransactionChangedEvent(
+            wallet.getId(),
+            wallet.getName(),
+            userService.fetchAuthenticatedUser().getId()
+        ));
+    }
+
 
     // Métodos externos
 
@@ -104,7 +112,7 @@ public class TransactionService {
         );
 
         TransactionResponseDTO response = mapper.toResponse(repo.save(transaction));
-        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
+        publishChange(wallet);
         return response;
     }
 
@@ -130,7 +138,7 @@ public class TransactionService {
         mapper.updateEntity(t, data, keepOrFetchCategory(t, walletId, data.categoryId(), data.type()));
 
         TransactionResponseDTO response = mapper.toResponse(repo.save(t));
-        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
+        publishChange(wallet);
         return response;
     }
 
@@ -140,7 +148,7 @@ public class TransactionService {
         checkCanModify(wallet, fetchById(walletId, id));
 
         repo.deactivateByWalletIdAndId(walletId, id);
-        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
+        publishChange(wallet);
     }
 
 }
