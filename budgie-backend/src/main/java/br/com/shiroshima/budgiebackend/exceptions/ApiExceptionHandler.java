@@ -78,6 +78,15 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(e.getStatus()).body(e);
     }
 
+    @ExceptionHandler(ReportGenerationException.class)
+    public ResponseEntity<ErrorMessage> handleReportGenerationException(ReportGenerationException ex) {
+        ErrorMessage e = new ErrorMessage(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            ex.getMessage()
+        );
+        return ResponseEntity.status(e.getStatus()).body(e);
+    }
+
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorMessage> handleConstraintViolationException(ConstraintViolationException ex) {
         String message = ex.getConstraintViolations().stream()

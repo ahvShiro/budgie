@@ -1,12 +1,22 @@
 package br.com.shiroshima.budgiebackend.services;
 
+import java.io.IOException;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import br.com.shiroshima.budgiebackend.models.*;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +28,9 @@ import br.com.shiroshima.budgiebackend.dtos.wallet.WalletRegisterDTO;
 import br.com.shiroshima.budgiebackend.dtos.wallet.WalletResponseDTO;
 import br.com.shiroshima.budgiebackend.dtos.wallet.WalletUpdateDTO;
 import br.com.shiroshima.budgiebackend.exceptions.ResourceNotFoundException;
+import br.com.shiroshima.budgiebackend.exceptions.ReportGenerationException;
 import br.com.shiroshima.budgiebackend.mappers.TransactionMapper;
 import br.com.shiroshima.budgiebackend.mappers.WalletMapper;
-import br.com.shiroshima.budgiebackend.models.Category;
-import br.com.shiroshima.budgiebackend.models.User;
-import br.com.shiroshima.budgiebackend.models.Wallet;
-import br.com.shiroshima.budgiebackend.models.WalletMember;
 import br.com.shiroshima.budgiebackend.models.enums.TransactionType;
 import br.com.shiroshima.budgiebackend.models.enums.WalletRole;
 import br.com.shiroshima.budgiebackend.repositories.CategoryRepository;
@@ -81,7 +88,6 @@ public class WalletService {
         }
     }
 
-    // Wallet.owner é a autoridade, a linha OWNER em wallet_members não conta
     public WalletRole fetchRole(Wallet wallet) {
         Long userId = userService.fetchAuthenticatedUser().getId();
         if (wallet.getOwner().getId().equals(userId)) {
@@ -107,6 +113,16 @@ public class WalletService {
         categoryRepo.deactivateByWalletId(wallet.getId());
     }
 
+    public List<Transaction> fetchMonthTransactions(Long walletId, YearMonth month) {
+        checkAccess(fetchById(walletId));
+
+        LocalDateTime startAt = month.atDay(1).atStartOfDay();
+        LocalDateTime endAt = month.plusMonths(1).atDay(1).atStartOfDay();
+
+        return transactionRepo.search(walletId, null, null, startAt, endAt, Pageable.unpaged(Sort.by("date")))
+            .getContent();
+    }
+
     // Métodos externos
 
     // Transactional porque são duas escritas
@@ -122,6 +138,35 @@ public class WalletService {
             .toList());
 
         return mapper.toResponse(newWallet);
+    }
+
+    public byte[] getMonthlyReport(Long walletId, YearMonth month) {
+
+        List<Transaction> transactions = fetchMonthTransactions(walletId, month);
+
+        CSVFormat format = CSVFormat.DEFAULT.builder()
+                .setDelimiter(';')
+                .setHeader("Data", "Tipo", "Categoria", "Descrição", "Valor", "Lançado por")
+                .get();
+
+        StringWriter out = new StringWriter();
+        out.write('\uFEFF');
+
+        try (CSVPrinter printer = new CSVPrinter(out, format)) {
+            for (Transaction t : transactions) {
+                printer.printRecord(
+                        t.getDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                        t.getType() == TransactionType.INCOME ? "Entrada" : "Saída",
+                        t.getCategory() != null ? t.getCategory().getName() : "",
+                        t.getDescription(),
+                        t.getValue().toPlainString().replace('.', ','),
+                        t.getCreatedBy().getName()
+                );
+            }
+        } catch (IOException e) {
+            throw new ReportGenerationException("Não foi possível gerar o relatório", e);
+        }
+        return out.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private List<WalletListingDTO> toListings(List<Wallet> wallets) {
