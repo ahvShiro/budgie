@@ -39,9 +39,14 @@ public class SecurityFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    private static final String EVENTS_PATH = "/api/v1/events";
+
     private String recoverToken(HttpServletRequest req) {
         var authHeader = req.getHeader("Authorization");
-        if(authHeader == null) return null;
-        return authHeader.replace("Bearer ", "");
+        if (authHeader != null) return authHeader.replace("Bearer ", "");
+
+        if (EVENTS_PATH.equals(req.getRequestURI())) return req.getParameter("token");
+
+        return null;
     }
 }

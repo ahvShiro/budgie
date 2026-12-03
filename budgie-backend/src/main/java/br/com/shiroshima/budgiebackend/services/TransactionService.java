@@ -3,6 +3,7 @@ package br.com.shiroshima.budgiebackend.services;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -13,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 import br.com.shiroshima.budgiebackend.dtos.transaction.TransactionRegisterDTO;
 import br.com.shiroshima.budgiebackend.dtos.transaction.TransactionResponseDTO;
 import br.com.shiroshima.budgiebackend.dtos.transaction.TransactionUpdateDTO;
+import br.com.shiroshima.budgiebackend.events.TransactionChangedEvent;
 import br.com.shiroshima.budgiebackend.exceptions.BusinessException;
 import br.com.shiroshima.budgiebackend.exceptions.ResourceNotFoundException;
 import br.com.shiroshima.budgiebackend.mappers.TransactionMapper;
@@ -35,6 +37,7 @@ public class TransactionService {
     private final WalletService walletService;
     private final CategoryService categoryService;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     // Métodos internos
@@ -99,8 +102,10 @@ public class TransactionService {
             getCategoryEvenIfNull(walletId, data.categoryId(), data.type()), 
             userService.fetchAuthenticatedUser()
         );
-    
-        return mapper.toResponse(repo.save(transaction));
+
+        TransactionResponseDTO response = mapper.toResponse(repo.save(transaction));
+        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
+        return response;
     }
 
     public Page<TransactionResponseDTO> getTransactions(Long walletId, TransactionType type, Long categoryId, LocalDate startDate, LocalDate endDate, Pageable pageable) {
@@ -123,8 +128,10 @@ public class TransactionService {
         checkCanModify(wallet, t);
 
         mapper.updateEntity(t, data, keepOrFetchCategory(t, walletId, data.categoryId(), data.type()));
-        
-        return mapper.toResponse(repo.save(t));
+
+        TransactionResponseDTO response = mapper.toResponse(repo.save(t));
+        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
+        return response;
     }
 
     @Transactional
@@ -133,6 +140,7 @@ public class TransactionService {
         checkCanModify(wallet, fetchById(walletId, id));
 
         repo.deactivateByWalletIdAndId(walletId, id);
+        eventPublisher.publishEvent(new TransactionChangedEvent(walletId));
     }
 
 }
